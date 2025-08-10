@@ -133,7 +133,6 @@
             <h2 class="invoice-title">{!! $receipt_details->invoice_heading ?? 'Sales Invoice' !!}</h2>
         </div>
     </div>
-
     <div class="row header-details">
         <div class="col-xs-9">
             @if(!empty($receipt_details->logo))
@@ -233,7 +232,53 @@
         </div>
     </div>
 
-    <div class="row totals-section">
+<div class="row totals-section">
+    <div class="col-xs-12">
+        <table class="totals-combined-table">
+            <tbody>
+                <tr>
+                    <td width="20%">Due in this Bill</td>
+                    <td width="30%" class="text-right">{{$receipt_details->total_due_in_bill ?? '0.00'}}</td>
+                    <td width="20%">Subtotal</td>
+                    <td width="30%" class="text-right">{{$receipt_details->subtotal}}</td>
+                </tr>
+                <tr>
+                    <td>Previous Due</td>
+                    <td class="text-right">{{$receipt_details->previous_due ?? '0.00'}}</td>
+                    <td>Other Charges</td>
+                    <td class="text-right">{{$receipt_details->shipping_charges ?? '0.00'}}</td>
+                </tr>
+                <tr>
+                    <td><strong>Total Due</strong></td>
+                    <td class="text-right"><strong>{{$receipt_details->total_due ?? '0.00'}}</strong></td>
+                    <td>Discount on All</td>
+                    <td class="text-right">{{$receipt_details->discount ?? '0.00'}}</td>
+                </tr>
+                <tr>
+                    <td></td>
+                    <td></td>
+                    <td><strong>Grand Total</strong></td>
+                    <td class="text-right"><strong>{{$receipt_details->total}}</strong></td>
+                </tr>
+                <tr>
+                    <td></td>
+                    <td></td>
+                    <td>Paid</td>
+                    <td class="text-right">{{$receipt_details->total_paid ?? '0.00'}}</td>
+                </tr>
+            </tbody>
+        </table>
+
+        @if(!empty($receipt_details->total_in_words))
+            <p style="margin-top: 10px;"><strong>Amount in Words:</strong> {{$receipt_details->total_in_words}}</p>
+        @endif
+        @if(!empty($receipt_details->additional_notes))
+            <p><strong>Note:</strong> {!! nl2br($receipt_details->additional_notes) !!}</p>
+        @endif
+    </div>
+</div>
+
+    <!-- <div class="row totals-section">
         <div class="col-xs-12">
             <table class="totals-combined-table">
                  @php
@@ -283,7 +328,7 @@
                 <p><strong>Note:</strong> {!! nl2br($receipt_details->additional_notes) !!}</p>
             @endif
         </div>
-    </div>
+    </div> -->
 
 
     <div class="row footer-signatures">

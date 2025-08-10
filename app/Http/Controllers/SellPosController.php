@@ -704,74 +704,161 @@ class SellPosController extends Controller
      * @param  string  $printer_type = null
      * @return array
      */
-    private function receiptContent(
-        $business_id,
-        $location_id,
-        $transaction_id,
-        $printer_type = null,
-        $is_package_slip = false,
-        $from_pos_screen = true,
-        $invoice_layout_id = null,
-        $is_delivery_note = false
-    ) {
-        $output = ['is_enabled' => false,
-            'print_type' => 'browser',
-            'html_content' => null,
-            'printer_config' => [],
-            'data' => [],
-        ];
+    // private function receiptContent(
+    //     $business_id,
+    //     $location_id,
+    //     $transaction_id,
+    //     $printer_type = null,
+    //     $is_package_slip = false,
+    //     $from_pos_screen = true,
+    //     $invoice_layout_id = null,
+    //     $is_delivery_note = false
+    // ) {
+    //     $output = ['is_enabled' => false,
+    //         'print_type' => 'browser',
+    //         'html_content' => null,
+    //         'printer_config' => [],
+    //         'data' => [],
+    //     ];
 
-        $business_details = $this->businessUtil->getDetails($business_id);
-        $location_details = BusinessLocation::find($location_id);
+    //     $business_details = $this->businessUtil->getDetails($business_id);
+    //     $location_details = BusinessLocation::find($location_id);
 
-        if ($from_pos_screen && $location_details->print_receipt_on_invoice != 1) {
-            return $output;
-        }
-        //Check if printing of invoice is enabled or not.
-        //If enabled, get print type.
-        $output['is_enabled'] = true;
+    //     if ($from_pos_screen && $location_details->print_receipt_on_invoice != 1) {
+    //         return $output;
+    //     }
+    //     //Check if printing of invoice is enabled or not.
+    //     //If enabled, get print type.
+    //     $output['is_enabled'] = true;
 
-        $invoice_layout_id = !empty($invoice_layout_id) ? $invoice_layout_id : $location_details->invoice_layout_id;
-        $invoice_layout = $this->businessUtil->invoiceLayout($business_id, $invoice_layout_id);
+    //     $invoice_layout_id = !empty($invoice_layout_id) ? $invoice_layout_id : $location_details->invoice_layout_id;
+    //     $invoice_layout = $this->businessUtil->invoiceLayout($business_id, $invoice_layout_id);
 
-        //Check if printer setting is provided.
-        $receipt_printer_type = is_null($printer_type) ? $location_details->receipt_printer_type : $printer_type;
+    //     //Check if printer setting is provided.
+    //     $receipt_printer_type = is_null($printer_type) ? $location_details->receipt_printer_type : $printer_type;
 
-        $receipt_details = $this->transactionUtil->getReceiptDetails($transaction_id, $location_id, $invoice_layout, $business_details, $location_details, $receipt_printer_type);
+    //     $receipt_details = $this->transactionUtil->getReceiptDetails($transaction_id, $location_id, $invoice_layout, $business_details, $location_details, $receipt_printer_type);
 
-        $currency_details = [
-            'symbol' => $business_details->currency_symbol,
-            'thousand_separator' => $business_details->thousand_separator,
-            'decimal_separator' => $business_details->decimal_separator,
-        ];
-        $receipt_details->currency = $currency_details;
+    //     $currency_details = [
+    //         'symbol' => $business_details->currency_symbol,
+    //         'thousand_separator' => $business_details->thousand_separator,
+    //         'decimal_separator' => $business_details->decimal_separator,
+    //     ];
+    //     $receipt_details->currency = $currency_details;
 
-        if ($is_package_slip) {
-            $output['html_content'] = view('sale_pos.receipts.packing_slip', compact('receipt_details'))->render();
+    //     if ($is_package_slip) {
+    //         $output['html_content'] = view('sale_pos.receipts.packing_slip', compact('receipt_details'))->render();
 
-            return $output;
-        }
+    //         return $output;
+    //     }
 
-        if ($is_delivery_note) {
-            $output['html_content'] = view('sale_pos.receipts.delivery_note', compact('receipt_details'))->render();
+    //     if ($is_delivery_note) {
+    //         $output['html_content'] = view('sale_pos.receipts.delivery_note', compact('receipt_details'))->render();
 
-            return $output;
-        }
+    //         return $output;
+    //     }
 
-        $output['print_title'] = $receipt_details->invoice_no;
-        //If print type browser - return the content, printer - return printer config data, and invoice format config
-        if ($receipt_printer_type == 'printer') {
-            $output['print_type'] = 'printer';
-            $output['printer_config'] = $this->businessUtil->printerConfig($business_id, $location_details->printer_id);
-            $output['data'] = $receipt_details;
-        } else {
-            $layout = !empty($receipt_details->design) ? 'sale_pos.receipts.' . $receipt_details->design : 'sale_pos.receipts.classic';
+    //     $output['print_title'] = $receipt_details->invoice_no;
+    //     //If print type browser - return the content, printer - return printer config data, and invoice format config
+    //     if ($receipt_printer_type == 'printer') {
+    //         $output['print_type'] = 'printer';
+    //         $output['printer_config'] = $this->businessUtil->printerConfig($business_id, $location_details->printer_id);
+    //         $output['data'] = $receipt_details;
+    //     } else {
+    //         $layout = !empty($receipt_details->design) ? 'sale_pos.receipts.' . $receipt_details->design : 'sale_pos.receipts.classic';
 
-            $output['html_content'] = view($layout, compact('receipt_details'))->render();
-        }
+    //         $output['html_content'] = view($layout, compact('receipt_details'))->render();
+    //     }
+
+    //     return $output;
+    // }
+
+private function receiptContent(
+    $business_id,
+    $location_id,
+    $transaction_id,
+    $printer_type = null,
+    $is_package_slip = false,
+    $from_pos_screen = true,
+    $invoice_layout_id = null,
+    $is_delivery_note = false
+) {
+    $output = ['is_enabled' => false,
+        'print_type' => 'browser',
+        'html_content' => null,
+        'printer_config' => [],
+        'data' => [],
+    ];
+
+    $business_details = $this->businessUtil->getDetails($business_id);
+    $location_details = BusinessLocation::find($location_id);
+
+    if ($from_pos_screen && $location_details->print_receipt_on_invoice != 1) {
+        return $output;
+    }
+    //Check if printing of invoice is enabled or not.
+    //If enabled, get print type.
+    $output['is_enabled'] = true;
+
+    $invoice_layout_id = !empty($invoice_layout_id) ? $invoice_layout_id : $location_details->invoice_layout_id;
+    $invoice_layout = $this->businessUtil->invoiceLayout($business_id, $invoice_layout_id);
+
+    //Check if printer setting is provided.
+    $receipt_printer_type = is_null($printer_type) ? $location_details->receipt_printer_type : $printer_type;
+
+    $receipt_details = $this->transactionUtil->getReceiptDetails($transaction_id, $location_id, $invoice_layout, $business_details, $location_details, $receipt_printer_type);
+
+    $currency_details = [
+        'symbol' => $business_details->currency_symbol,
+        'thousand_separator' => $business_details->thousand_separator,
+        'decimal_separator' => $business_details->decimal_separator,
+    ];
+    $receipt_details->currency = $currency_details;
+
+    if ($is_package_slip) {
+        $output['html_content'] = view('sale_pos.receipts.packing_slip', compact('receipt_details'))->render();
 
         return $output;
     }
+
+    if ($is_delivery_note) {
+        $output['html_content'] = view('sale_pos.receipts.delivery_note', compact('receipt_details'))->render();
+
+        return $output;
+    }
+
+    $transaction = Transaction::where('id', $transaction_id)->first();
+    if ($transaction) {
+        $receipt_details->payment_status = $transaction->payment_status;
+
+        $paid_amount = $this->transactionUtil->getTotalPaid($transaction->id);
+        $total_due_in_bill = $transaction->final_total - $paid_amount;
+        $total_customer_due = $this->transactionUtil->getContactDue($transaction->contact_id, $business_id);
+
+        $previous_due = $total_customer_due - $total_due_in_bill;
+        if ($previous_due < 0) {
+            $previous_due = 0;
+        }
+
+        $receipt_details->total_due_in_bill = $this->transactionUtil->num_f($total_due_in_bill, false, $business_details);
+        $receipt_details->previous_due = $this->transactionUtil->num_f($previous_due, false, $business_details);
+        $receipt_details->total_due = $this->transactionUtil->num_f($total_customer_due, false, $business_details);
+    }
+    
+    $output['print_title'] = $receipt_details->invoice_no;
+    //If print type browser - return the content, printer - return printer config data, and invoice format config
+    if ($receipt_printer_type == 'printer') {
+        $output['print_type'] = 'printer';
+        $output['printer_config'] = $this->businessUtil->printerConfig($business_id, $location_details->printer_id);
+        $output['data'] = $receipt_details;
+    } else {
+        $layout = !empty($receipt_details->design) ? 'sale_pos.receipts.' . $receipt_details->design : 'sale_pos.receipts.classic';
+
+        $output['html_content'] = view($layout, compact('receipt_details'))->render();
+    }
+
+    return $output;
+}
 
     /**
      * Display the specified resource.
