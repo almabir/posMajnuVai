@@ -347,6 +347,100 @@ class ProductUtil extends Util
      * @param $uf_data = true, if false it will accept numbers in database format
      * @return bool
      */
+    // public function updateProductQuantity($location_id, $product_id, $variation_id, $new_quantity, $old_quantity = 0, $number_format = null, $uf_data = true)
+    // {
+    //     if ($uf_data) {
+    //         $qty_difference = $this->num_uf($new_quantity, $number_format) - $this->num_uf($old_quantity, $number_format);
+    //     } else {
+    //         $qty_difference = $new_quantity - $old_quantity;
+    //     }
+
+    //     $product = Product::find($product_id);
+
+    //     //Check if stock is enabled or not.
+    //     if ($product->enable_stock == 1 && $qty_difference != 0) {
+    //         $variation = Variation::where('id', $variation_id)
+    //                         ->where('product_id', $product_id)
+    //                         ->first();
+
+    //         //Add quantity in VariationLocationDetails
+    //         $variation_location_d = VariationLocationDetails::where('variation_id', $variation->id)
+    //                       ->where('product_id', $product_id)
+    //                       ->where('product_variation_id', $variation->product_variation_id)
+    //                       ->where('location_id', $location_id)
+    //                       ->first();
+
+    //         if (empty($variation_location_d)) {
+    //             $variation_location_d = new VariationLocationDetails();
+    //             $variation_location_d->variation_id = $variation->id;
+    //             $variation_location_d->product_id = $product_id;
+    //             $variation_location_d->location_id = $location_id;
+    //             $variation_location_d->product_variation_id = $variation->product_variation_id;
+    //             $variation_location_d->qty_available = 0;
+    //         }
+
+    //         $variation_location_d->qty_available += $qty_difference;
+    //         $variation_location_d->save();
+    //     }
+
+    //     return true;
+    // }
+
+    // /**
+    //  * Checks if products has manage stock enabled then Decrease quantity for product and its variations
+    //  *
+    //  * @param $product_id
+    //  * @param $variation_id
+    //  * @param $location_id
+    //  * @param $new_quantity
+    //  * @param $old_quantity = 0
+    //  * @return bool
+    //  */
+    // public function decreaseProductQuantity($product_id, $variation_id, $location_id, $new_quantity, $old_quantity = 0)
+    // {
+    //     $qty_difference = $new_quantity - $old_quantity;
+
+    //     $product = Product::find($product_id);
+
+    //     //Check if stock is enabled or not.
+    //     if ($product->enable_stock == 1) {
+    //         //Decrement Quantity in variations location table
+    //         $details = VariationLocationDetails::where('variation_id', $variation_id)
+    //             ->where('product_id', $product_id)
+    //             ->where('location_id', $location_id)
+    //             ->first();
+
+    //         //If location details not exists create new one
+    //         if (empty($details)) {
+    //             $variation = Variation::find($variation_id);
+    //             $details = VariationLocationDetails::create([
+    //                 'product_id' => $product_id,
+    //                 'location_id' => $location_id,
+    //                 'variation_id' => $variation_id,
+    //                 'product_variation_id' => $variation->product_variation_id,
+    //                 'qty_available' => 0,
+    //             ]);
+    //         }
+
+    //         $details->decrement('qty_available', $qty_difference);
+    //     }
+
+    //     return true;
+    // }
+
+    /**
+     * Checks if products has manage stock enabled then Updates quantity for product and its
+     * variations
+     *
+     * @param $location_id
+     * @param $product_id
+     * @param $variation_id
+     * @param $new_quantity
+     * @param $old_quantity = 0
+     * @param $number_format = null
+     * @param $uf_data = true, if false it will accept numbers in database format
+     * @return bool
+     */
     public function updateProductQuantity($location_id, $product_id, $variation_id, $new_quantity, $old_quantity = 0, $number_format = null, $uf_data = true)
     {
         if ($uf_data) {
@@ -360,15 +454,15 @@ class ProductUtil extends Util
         //Check if stock is enabled or not.
         if ($product->enable_stock == 1 && $qty_difference != 0) {
             $variation = Variation::where('id', $variation_id)
-                            ->where('product_id', $product_id)
-                            ->first();
+                ->where('product_id', $product_id)
+                ->first();
 
             //Add quantity in VariationLocationDetails
             $variation_location_d = VariationLocationDetails::where('variation_id', $variation->id)
-                          ->where('product_id', $product_id)
-                          ->where('product_variation_id', $variation->product_variation_id)
-                          ->where('location_id', $location_id)
-                          ->first();
+                ->where('product_id', $product_id)
+                ->where('product_variation_id', $variation->product_variation_id)
+                ->where('location_id', $location_id)
+                ->first();
 
             if (empty($variation_location_d)) {
                 $variation_location_d = new VariationLocationDetails();
@@ -427,7 +521,6 @@ class ProductUtil extends Util
 
         return true;
     }
-
     /**
      * Decrease the product quantity of combo sub-products
      *

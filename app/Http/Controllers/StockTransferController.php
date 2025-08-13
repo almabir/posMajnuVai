@@ -9,6 +9,7 @@ use App\TransactionSellLinesPurchaseLines;
 use App\Utils\ModuleUtil;
 use App\Utils\ProductUtil;
 use App\Utils\TransactionUtil;
+use App\Product;
 use Datatables;
 use DB;
 use Illuminate\Http\Request;
@@ -193,6 +194,185 @@ class StockTransferController extends Controller
      * @param  \Illuminate\Http\Request  $request
      * @return \Illuminate\Http\Response
      */
+    // public function store(Request $request)
+    // {
+    //     if (! auth()->user()->can('purchase.create')) {
+    //         abort(403, 'Unauthorized action.');
+    //     }
+
+    //     try {
+    //         $business_id = $request->session()->get('user.business_id');
+
+    //         //Check if subscribed or not
+    //         if (! $this->moduleUtil->isSubscribed($business_id)) {
+    //             return $this->moduleUtil->expiredResponse(action([\App\Http\Controllers\StockTransferController::class, 'index']));
+    //         }
+
+    //         DB::beginTransaction();
+
+    //         $input_data = $request->only(['location_id', 'ref_no', 'transaction_date', 'additional_notes', 'shipping_charges', 'final_total']);
+    //         $status = $request->input('status');
+    //         $user_id = $request->session()->get('user.id');
+
+    //         $input_data['total_before_tax'] = $input_data['final_total'];
+
+    //         $input_data['type'] = 'sell_transfer';
+    //         $input_data['business_id'] = $business_id;
+    //         $input_data['created_by'] = $user_id;
+    //         $input_data['transaction_date'] = $this->productUtil->uf_date($input_data['transaction_date'], true);
+    //         $input_data['shipping_charges'] = $this->productUtil->num_uf($input_data['shipping_charges']);
+    //         $input_data['payment_status'] = 'paid';
+    //         $input_data['status'] = $status == 'completed' ? 'final' : $status;
+
+    //         //Update reference count
+    //         $ref_count = $this->productUtil->setAndGetReferenceCount('stock_transfer');
+    //         //Generate reference number
+    //         if (empty($input_data['ref_no'])) {
+    //             $input_data['ref_no'] = $this->productUtil->generateReferenceNumber('stock_transfer', $ref_count);
+    //         }
+
+    //         $products = $request->input('products');
+    //         $sell_lines = [];
+    //         $purchase_lines = [];
+
+    //         if (! empty($products)) {
+    //             foreach ($products as $product) {
+    //                 $sell_line_arr = [
+    //                     'product_id' => $product['product_id'],
+    //                     'variation_id' => $product['variation_id'],
+    //                     'quantity' => $this->productUtil->num_uf($product['quantity']),
+    //                     'item_tax' => 0,
+    //                     'tax_id' => null, ];
+
+    //                 if (! empty($product['product_unit_id'])) {
+    //                     $sell_line_arr['product_unit_id'] = $product['product_unit_id'];
+    //                 }
+    //                 if (! empty($product['sub_unit_id'])) {
+    //                     $sell_line_arr['sub_unit_id'] = $product['sub_unit_id'];
+    //                 }
+
+    //                 $purchase_line_arr = $sell_line_arr;
+
+    //                 if (! empty($product['base_unit_multiplier'])) {
+    //                     $sell_line_arr['base_unit_multiplier'] = $product['base_unit_multiplier'];
+    //                 }
+
+    //                 $sell_line_arr['unit_price'] = $this->productUtil->num_uf($product['unit_price']);
+    //                 $sell_line_arr['unit_price_inc_tax'] = $sell_line_arr['unit_price'];
+
+    //                 $purchase_line_arr['purchase_price'] = $sell_line_arr['unit_price'];
+    //                 $purchase_line_arr['purchase_price_inc_tax'] = $sell_line_arr['unit_price'];
+
+    //                 if (! empty($product['lot_no_line_id'])) {
+    //                     //Add lot_no_line_id to sell line
+    //                     $sell_line_arr['lot_no_line_id'] = $product['lot_no_line_id'];
+
+    //                     //Copy lot number and expiry date to purchase line
+    //                     $lot_details = PurchaseLine::find($product['lot_no_line_id']);
+    //                     $purchase_line_arr['lot_number'] = $lot_details->lot_number;
+    //                     $purchase_line_arr['mfg_date'] = $lot_details->mfg_date;
+    //                     $purchase_line_arr['exp_date'] = $lot_details->exp_date;
+    //                 }
+
+    //                 if (! empty($product['base_unit_multiplier'])) {
+    //                     $purchase_line_arr['quantity'] = $purchase_line_arr['quantity'] * $product['base_unit_multiplier'];
+    //                     $purchase_line_arr['purchase_price'] = $purchase_line_arr['purchase_price'] / $product['base_unit_multiplier'];
+    //                     $purchase_line_arr['purchase_price_inc_tax'] = $purchase_line_arr['purchase_price_inc_tax'] / $product['base_unit_multiplier'];
+    //                 }
+
+    //                 if (isset($purchase_line_arr['sub_unit_id']) && $purchase_line_arr['sub_unit_id'] == $purchase_line_arr['product_unit_id']) {
+    //                     unset($purchase_line_arr['sub_unit_id']);
+    //                 }
+    //                 unset($purchase_line_arr['product_unit_id']);
+
+    //                 $sell_lines[] = $sell_line_arr;
+    //                 $purchase_lines[] = $purchase_line_arr;
+    //             }
+    //         }
+
+    //         //Create Sell Transfer transaction
+    //         $sell_transfer = Transaction::create($input_data);
+
+    //         //Create Purchase Transfer at transfer location
+    //         $input_data['type'] = 'purchase_transfer';
+    //         $input_data['location_id'] = $request->input('transfer_location_id');
+    //         $input_data['transfer_parent_id'] = $sell_transfer->id;
+    //         $input_data['status'] = $status == 'completed' ? 'received' : $status;
+
+    //         $purchase_transfer = Transaction::create($input_data);
+
+    //         //Sell Product from first location
+    //         if (! empty($sell_lines)) {
+    //             $this->transactionUtil->createOrUpdateSellLines($sell_transfer, $sell_lines, $input_data['location_id'], false, null, [], false);
+    //         }
+
+    //         //Purchase product in second location
+    //         if (! empty($purchase_lines)) {
+    //             $purchase_transfer->purchase_lines()->createMany($purchase_lines);
+    //         }
+
+    //         //Decrease product stock from sell location
+    //         //And increase product stock at purchase location
+    //         if ($status == 'completed') {
+    //             foreach ($products as $product) {
+    //                 if ($product['enable_stock']) {
+    //                     $decrease_qty = $this->productUtil
+    //                                 ->num_uf($product['quantity']);
+    //                     if (! empty($product['base_unit_multiplier'])) {
+    //                         $decrease_qty = $decrease_qty * $product['base_unit_multiplier'];
+    //                     }
+
+    //                     $this->productUtil->decreaseProductQuantity(
+    //                         $product['product_id'],
+    //                         $product['variation_id'],
+    //                         $sell_transfer->location_id,
+    //                         $decrease_qty
+    //                     );
+
+    //                     $this->productUtil->updateProductQuantity(
+    //                         $purchase_transfer->location_id,
+    //                         $product['product_id'],
+    //                         $product['variation_id'],
+    //                         $decrease_qty,
+    //                         0,
+    //                         null,
+    //                         false
+    //                     );
+    //                 }
+    //             }
+
+    //             //Adjust stock over selling if found
+    //             $this->productUtil->adjustStockOverSelling($purchase_transfer);
+
+    //             //Map sell lines with purchase lines
+    //             $business = ['id' => $business_id,
+    //                 'accounting_method' => $request->session()->get('business.accounting_method'),
+    //                 'location_id' => $sell_transfer->location_id,
+    //             ];
+    //             $this->transactionUtil->mapPurchaseSell($business, $sell_transfer->sell_lines, 'purchase');
+    //         }
+
+    //         $this->transactionUtil->activityLog($sell_transfer, 'added');
+
+    //         event( new StockTransferCreatedOrModified($sell_transfer, 'added'));
+
+    //         $output = ['success' => 1,
+    //             'msg' => __('lang_v1.stock_transfer_added_successfully'),
+    //         ];
+
+    //         DB::commit();
+    //     } catch (\Exception $e) {
+    //         DB::rollBack();
+    //         \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
+
+    //         $output = ['success' => 0,
+    //             'msg' => $e->getMessage(),
+    //         ];
+    //     }
+
+    //     return redirect('stock-transfers')->with('status', $output);
+    // }
+
     public function store(Request $request)
     {
         if (! auth()->user()->can('purchase.create')) {
@@ -316,7 +496,7 @@ class StockTransferController extends Controller
                 foreach ($products as $product) {
                     if ($product['enable_stock']) {
                         $decrease_qty = $this->productUtil
-                                    ->num_uf($product['quantity']);
+                                            ->num_uf($product['quantity']);
                         if (! empty($product['base_unit_multiplier'])) {
                             $decrease_qty = $decrease_qty * $product['base_unit_multiplier'];
                         }
@@ -337,6 +517,16 @@ class StockTransferController extends Controller
                             null,
                             false
                         );
+                        
+                        // NEW CODE: Check and add product to destination location if it doesn't exist
+                        $product_model = Product::find($product['product_id']);
+                        $product_location = DB::table('product_locations')
+                            ->where('product_id', $product['product_id'])
+                            ->where('location_id', $purchase_transfer->location_id)
+                            ->first();
+                        if (empty($product_location)) {
+                            $product_model->product_locations()->attach($purchase_transfer->location_id);
+                        }
                     }
                 }
 
@@ -371,7 +561,6 @@ class StockTransferController extends Controller
 
         return redirect('stock-transfers')->with('status', $output);
     }
-
     /**
      * Display the specified resource.
      *
@@ -880,6 +1069,83 @@ class StockTransferController extends Controller
      * @param  int  $id
      * @return \Illuminate\Http\Response
      */
+    // public function updateStatus(Request $request, $id)
+    // {
+    //     if (! auth()->user()->can('purchase.update')) {
+    //         abort(403, 'Unauthorized action.');
+    //     }
+
+    //     try {
+    //         $business_id = request()->session()->get('user.business_id');
+
+    //         $sell_transfer = Transaction::where('business_id', $business_id)
+    //                 ->where('type', 'sell_transfer')
+    //                 ->with(['sell_lines', 'sell_lines.product'])
+    //                 ->findOrFail($id);
+
+    //         $purchase_transfer = Transaction::where('business_id',
+    //                 $business_id)
+    //                 ->where('transfer_parent_id', $id)
+    //                 ->where('type', 'purchase_transfer')
+    //                 ->with(['purchase_lines'])
+    //                 ->first();
+
+    //         $status = $request->input('status');
+
+    //         DB::beginTransaction();
+    //         if ($status == 'completed' && $sell_transfer->status != 'completed') {
+    //             foreach ($sell_transfer->sell_lines as $sell_line) {
+    //                 if ($sell_line->product->enable_stock) {
+    //                     $this->productUtil->decreaseProductQuantity(
+    //                         $sell_line->product_id,
+    //                         $sell_line->variation_id,
+    //                         $sell_transfer->location_id,
+    //                         $sell_line->quantity
+    //                     );
+
+    //                     $this->productUtil->updateProductQuantity(
+    //                         $purchase_transfer->location_id,
+    //                         $sell_line->product_id,
+    //                         $sell_line->variation_id,
+    //                         $sell_line->quantity,
+    //                         0,
+    //                         null,
+    //                         false
+    //                     );
+    //                 }
+    //             }
+
+    //             //Adjust stock over selling if found
+    //             $this->productUtil->adjustStockOverSelling($purchase_transfer);
+
+    //             //Map sell lines with purchase lines
+    //             $business = ['id' => $business_id,
+    //                 'accounting_method' => $request->session()->get('business.accounting_method'),
+    //                 'location_id' => $sell_transfer->location_id,
+    //             ];
+    //             $this->transactionUtil->mapPurchaseSell($business, $sell_transfer->sell_lines, 'purchase');
+    //         }
+    //         $purchase_transfer->status = $status == 'completed' ? 'received' : $status;
+    //         $purchase_transfer->save();
+    //         $sell_transfer->status = $status == 'completed' ? 'final' : $status;
+    //         $sell_transfer->save();
+
+    //         DB::commit();
+
+    //         $output = ['success' => 1,
+    //             'msg' => __('lang_v1.updated_succesfully'),
+    //         ];
+    //     } catch (\Exception $e) {
+    //         DB::rollBack();
+    //         \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
+
+    //         $output = ['success' => 0,
+    //             'msg' => 'File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage(),
+    //         ];
+    //     }
+
+    //     return $output;
+    // }
     public function updateStatus(Request $request, $id)
     {
         if (! auth()->user()->can('purchase.update')) {
@@ -918,11 +1184,15 @@ class StockTransferController extends Controller
                             $purchase_transfer->location_id,
                             $sell_line->product_id,
                             $sell_line->variation_id,
-                            $sell_line->quantity,
-                            0,
-                            null,
-                            false
+                            $sell_line->quantity
                         );
+
+                        // NEW CODE: Check and add product to destination location if it doesn't exist
+                        $product = Product::find($sell_line->product_id);
+                        $product_location = $product->product_locations()->where('location_id', $purchase_transfer->location_id)->first();
+                        if (empty($product_location)) {
+                            $product->product_locations()->attach($purchase_transfer->location_id);
+                        }
                     }
                 }
 
